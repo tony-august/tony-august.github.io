@@ -24,7 +24,9 @@ jobs:
           unzip -tq pages-v1.zip
           mkdir -p _site
           unzip -q pages-v1.zip -d _site
+          sed -i 's#https://solodovnick.github.io/massage-site/#https://tony-august.github.io/#g' _site/index.html
           test -s _site/index.html
+          grep -q 'rel="canonical" href="https://tony-august.github.io/"' _site/index.html
           test "$(find _site/assets -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 267
       - uses: actions/upload-pages-artifact@v5
         with:
