@@ -25,6 +25,26 @@ jobs:
           mkdir -p _site
           unzip -q pages-v1.zip -d _site
           sed -i 's#https://solodovnick.github.io/massage-site/#https://tony-august.github.io/#g' _site/index.html
+          python3 - _site/index.html <<'PY'
+          from pathlib import Path
+          import sys
+          
+          path = Path(sys.argv[1])
+          html = path.read_text(encoding="utf-8")
+          replacements = (
+              ("Массаж с Татьяной Август — открытый учебный курс", "Курс по гигиеническому массажу тела — Татьяна Август", 2),
+              ("Открытый курс массажа Татьяны Август.", "Курс по гигиеническому массажу тела Татьяны Август.", 3),
+              ('"name": "Массаж с Татьяной Август"', '"name": "Курс по гигиеническому массажу тела"', 1),
+              ("ОТКРЫТЫЙ КУРС ТАТЬЯНЫ АВГУСТ", "КУРС ПО ГИГИЕНИЧЕСКОМУ МАССАЖУ ТЕЛА", 1),
+              ("Открытый учебный курс", "Курс по гигиеническому массажу тела", 1),
+          )
+          for old, new, count in replacements:
+              actual = html.count(old)
+              if actual != count:
+                  raise SystemExit(f"Unexpected count for {old!r}: {actual}, expected {count}")
+              html = html.replace(old, new)
+          path.write_text(html, encoding="utf-8")
+          PY
           test -s _site/index.html
           grep -q 'rel="canonical" href="https://tony-august.github.io/"' _site/index.html
           test "$(find _site/assets -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 267
