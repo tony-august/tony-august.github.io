@@ -19,35 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Verify and unpack the website
+      - name: Publish guest lesson and teacher login
         run: |
-          unzip -tq pages-v1.zip
-          mkdir -p _site
-          unzip -q pages-v1.zip -d _site
-          sed -i 's#https://solodovnick.github.io/massage-site/#https://tony-august.github.io/#g' _site/index.html
-          python3 - _site/index.html <<'PY'
-          from pathlib import Path
-          import sys
-          
-          path = Path(sys.argv[1])
-          html = path.read_text(encoding="utf-8")
-          replacements = (
-              ("Массаж с Татьяной Август — открытый учебный курс", "Курс по гигиеническому массажу тела — Татьяна Август", 2),
-              ("Открытый курс массажа Татьяны Август.", "Курс по гигиеническому массажу тела Татьяны Август.", 3),
-              ('"name": "Массаж с Татьяной Август"', '"name": "Курс по гигиеническому массажу тела"', 1),
-              ("ОТКРЫТЫЙ КУРС ТАТЬЯНЫ АВГУСТ", "КУРС ПО ГИГИЕНИЧЕСКОМУ МАССАЖУ ТЕЛА", 1),
-              ("Открытый учебный курс", "Курс по гигиеническому массажу тела", 1),
-          )
-          for old, new, count in replacements:
-              actual = html.count(old)
-              if actual != count:
-                  raise SystemExit(f"Unexpected count for {old!r}: {actual}, expected {count}")
-              html = html.replace(old, new)
-          path.write_text(html, encoding="utf-8")
-          PY
-          test -s _site/index.html
-          grep -q 'rel="canonical" href="https://tony-august.github.io/"' _site/index.html
-          test "$(find _site/assets -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 267
+          mkdir -p _site/admin
+          cp site/index.html site/access.js site/open-lesson.webp _site/
+          cp site/index.html _site/admin/index.html
       - name: Install the Telegram Mini App
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,6 +32,7 @@ jobs:
           cd "$RUNNER_TEMP"
           echo "7815a774e1aa075b1ee9f3f89969d40bfa72094d3bc298bd9cf300ecb41085bb  telegram-course.zip" | sha256sum --check
           unzip -q telegram-course.zip -d "$GITHUB_WORKSPACE/_site/telegram"
+          cp "$GITHUB_WORKSPACE/src/telegram/miniapp/telegram-ui.js" "$GITHUB_WORKSPACE/_site/telegram/telegram-ui.js"
           test -s "$GITHUB_WORKSPACE/_site/telegram/index.html"
       - uses: actions/upload-pages-artifact@v5
         with:
