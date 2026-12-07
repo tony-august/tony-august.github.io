@@ -7,6 +7,17 @@
   if (!launch.hash && ['back','legs','neck','chest','belly','arms','face'].includes(zone)) launch.hash = '#zone/' + zone + '/all';
   launch.searchParams.delete('zone');
   if (launch.href !== location.href) history.replaceState(null, '', launch.href);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!/\/telegram\/(?:index\.html)?$/.test(location.pathname)) return;
+    const link = document.createElement('a');
+    link.href = '/open-lesson/?from=telegram';
+    link.textContent = 'Открытый урок с видео · Продольное поглаживание одной ладонью';
+    link.className = 'video-source';
+    const bar = document.createElement('nav');
+    bar.setAttribute('aria-label', 'Открытый урок');
+    bar.append(link);
+    document.body.prepend(bar);
+  });
   if (!app || app.platform === 'unknown') return;
   app.ready();
   app.expand();

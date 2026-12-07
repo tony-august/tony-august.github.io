@@ -60,6 +60,7 @@
                    .replace('</nav><a class="button small"', '</nav>'+headerButton+'<a class="button small"');
     document.open();document.write(page);document.close();
   });
+  if (location.pathname.startsWith('/admin')) el('login').hidden=false;
   run(async()=>{
     const state=await api('me');
     display(state.user);

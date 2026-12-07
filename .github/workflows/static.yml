@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir -p _site/admin
           cp site/index.html site/access.js site/open-lesson.webp _site/
+          cp -R site/open-lesson _site/open-lesson
           cp site/index.html _site/admin/index.html
       - name: Install the Telegram Mini App
         env:
