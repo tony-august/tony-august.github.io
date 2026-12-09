@@ -18,7 +18,7 @@ STATIC = {".webp", ".png", ".jpg", ".jpeg", ".svg", ".html", ".js", ".css", ".js
 WEB_FILES = ("telegram-ui.js", "yt-close.html", "yt-source.html", "yt-source.js")
 MAX_FILE = 100 * 1024 * 1024
 MAX_SITE = 1024 * 1024 * 1024
-VERSION = "1.27"
+VERSION = "1.27.1"
 
 
 def public_metadata(value):

@@ -102,14 +102,6 @@
       else { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     }
   });
-  if (/\/telegram\/$/.test(base.pathname) && page === 'index.html') {
-    const link = document.createElement('a');
-    link.href = new URL('../open-lesson/?from=telegram', base).href;
-    link.textContent = 'Открытый урок с видео · Продольное поглаживание одной ладонью';
-    link.className = 'video-source';
-    const bar = document.createElement('nav');
-    bar.setAttribute('aria-label', 'Открытый урок'); bar.append(link); document.body.prepend(bar);
-  }
   if (telegram) {
     app.ready(); app.expand();
     if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes();
