@@ -29,9 +29,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download telegram-course-1.27.1 --repo "$GITHUB_REPOSITORY" --pattern telegram-course.zip --dir "$RUNNER_TEMP"
+          gh release download telegram-course-1.28 --repo "$GITHUB_REPOSITORY" --pattern telegram-course.zip --dir "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
-          echo "ef389e695e14264921205dd99bb0bc2618d4b6dbebb77c2c8c85d832ac68d9bb  telegram-course.zip" | sha256sum --check
+          echo "fa0de46ad378e8f5fc7864df0888c9ebb7e3bd579bc3baed47bde5281e2f1c50  telegram-course.zip" | sha256sum --check
           unzip -q telegram-course.zip -d "$GITHUB_WORKSPACE/_site/telegram"
           cp "$GITHUB_WORKSPACE/src/telegram/miniapp/telegram-ui.js" "$GITHUB_WORKSPACE/_site/telegram/telegram-ui.js"
           test -s "$GITHUB_WORKSPACE/_site/telegram/index.html"
