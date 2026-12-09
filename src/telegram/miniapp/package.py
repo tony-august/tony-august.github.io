@@ -18,7 +18,7 @@ STATIC = {".webp", ".png", ".jpg", ".jpeg", ".svg", ".html", ".js", ".css", ".js
 WEB_FILES = ("telegram-ui.js", "yt-close.html", "yt-source.html", "yt-source.js")
 MAX_FILE = 100 * 1024 * 1024
 MAX_SITE = 1024 * 1024 * 1024
-VERSION = "1.26"
+VERSION = "1.27"
 
 
 def public_metadata(value):
@@ -33,6 +33,8 @@ def public_metadata(value):
 
 
 def build(output, sdk=None, extract=None, assets=ASSETS):
+    if not (assets / "index.html").is_file():
+        raise ValueError("Android assets directory must contain index.html; supply --assets when building from a source mirror")
     sdk = sdk or HERE / "telegram-web-app.js"
     sdk_data = sdk.read_bytes()
     if b"Telegram.WebApp" not in sdk_data or len(sdk_data) < 20000:

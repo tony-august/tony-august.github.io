@@ -1,6 +1,7 @@
 /* Shared web navigation; Telegram controls are enabled only inside Telegram. */
 (() => {
   'use strict';
+  if (window.parent !== window && location.pathname.endsWith('/yt-player.html') && new URLSearchParams(location.search).get('inline') === '1') return;
   const app = window.Telegram?.WebApp;
   const telegram = app && app.platform !== 'unknown';
   const launch = new URL(location.href);
