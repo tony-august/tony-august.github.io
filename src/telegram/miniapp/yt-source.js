@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const selected = new URLSearchParams(location.search).get('source');
-  const names = {'august-anatomy':'Анатомический разбор','august-practice':'Практический показ'};
+  const names = {'august-anatomy':'Анатомический разбор','august-practice':'Практический показ','august-anatomy-tatiana':'Обновлённые схемы движений'};
   fetch('youtube-sources.json', {cache:'no-store'}).then(response => {
     if (!response.ok) throw Error('sources');
     return response.json();
