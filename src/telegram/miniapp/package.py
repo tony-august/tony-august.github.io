@@ -8,17 +8,17 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[2] / "Приложение/app/src/main/assets"
-# MP4 names in catalogs are keys resolved to official YouTube segments. Legacy
-# GIF loops have no remaining consumers in the current HTML/JS/JSON assets.
+# Package the selected loops and their stills once. Editing sources and the
+# superseded remote-player posters have no consumers in the published course.
 STATIC = {".webp", ".png", ".jpg", ".jpeg", ".svg", ".html", ".js", ".css", ".json", ".woff", ".woff2", ".ico"}
 WEB_FILES = ("telegram-ui.js", "yt-close.html", "yt-source.html", "yt-source.js")
 MAX_FILE = 100 * 1024 * 1024
 MAX_SITE = 1024 * 1024 * 1024
-VERSION = "1.29.0"
+VERSION = "1.29.1"
 
 
 def public_metadata(value):
@@ -32,7 +32,7 @@ def public_metadata(value):
     return value
 
 
-def build(output, sdk=None, extract=None, assets=ASSETS):
+def build(output, sdk=None, extract=None, assets=ASSETS, android_index=None):
     if not (assets / "index.html").is_file():
         raise ValueError("Android assets directory must contain index.html; supply --assets when building from a source mirror")
     sdk = sdk or HERE / "telegram-web-app.js"
@@ -42,6 +42,8 @@ def build(output, sdk=None, extract=None, assets=ASSETS):
     entries = {}
     for path in sorted(assets.rglob("*")):
         name = path.relative_to(assets)
+        if name.parts[0] in {'motion', 'youtube-previews'}:
+            continue
         if not path.is_file() or any(p.startswith(".") for p in name.parts) or path.suffix.lower() not in STATIC:
             continue
         data = path.read_bytes()
@@ -50,10 +52,6 @@ def build(output, sdk=None, extract=None, assets=ASSETS):
             if "telegram-web-app.js" not in html:
                 html = html.replace("<head>", '<head><script src="telegram-web-app.js"></script><script defer src="telegram-ui.js"></script>', 1)
             data = html.encode("utf-8")
-        elif name.as_posix() == "offline-videos.js":
-            data = data.replace("Изменить ссылку YouTube · ".encode(), "Источник видео · ".encode())
-        elif name.as_posix() == "youtube-links.js":
-            data = data.replace("Добавить ссылку YouTube".encode(), "Проверить источник YouTube".encode())
         elif path.suffix == ".json":
             original = json.loads(data)
             public = public_metadata(original)
@@ -85,8 +83,8 @@ def build(output, sdk=None, extract=None, assets=ASSETS):
     manifest = {
         "format": 1,
         "version": VERSION,
-        "videoDelivery": "official-youtube-iframe",
-        "excludedLegacyMedia": [".gif", ".mp4", ".mov", ".webm"],
+        "videoDelivery": "animated-webp-and-static-schemes",
+        "excludedLegacyMedia": ["motion/*.gif", "*.mp4", "*.mov", "*.webm"],
         "files": {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()} for name, data in sorted(entries.items())},
     }
     entries["web-build.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
@@ -101,12 +99,21 @@ def build(output, sdk=None, extract=None, assets=ASSETS):
             target = extract / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=2) as archive:
+    # Store on-demand images verbatim so an older installation can fetch a
+    # single verified range from its permanent release when Pages advances.
+    mobile = {}
+    with ZipFile(output, 'w', ZIP_DEFLATED, compresslevel=2) as archive:
         for name, data in sorted(entries.items()):
-            if extract:
-                archive.write(extract / name, name)
-            else:
-                archive.writestr(name, data)
+            image = Path(name).suffix.lower() in {'.jpg', '.jpeg', '.webp', '.png'}
+            poster = name.startswith('loops/practice/') and not name.endswith('.anim.webp')
+            remote = name.endswith('.anim.webp') or (image and not poster and len(data) > 40000)
+            info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+            info.compress_type = ZIP_STORED if remote else ZIP_DEFLATED
+            archive.writestr(info, data)
+            if remote:
+                mobile[name] = [len(data), manifest['files'][name]['sha256'], archive.fp.tell() - len(data)]
+    if android_index:
+        android_index.write_text(json.dumps({'version': VERSION, 'files': mobile}, ensure_ascii=False, separators=(',', ':')))
     summary = {"files": len(entries), "webBytes": sum(map(len, entries.values())), "zipBytes": output.stat().st_size, "largestFileBytes": max(map(len, entries.values()))}
     print(json.dumps(summary, ensure_ascii=False))
     return summary
@@ -118,5 +125,6 @@ if __name__ == "__main__":
     parser.add_argument("--sdk", type=Path, default=HERE / "telegram-web-app.js")
     parser.add_argument("--assets", type=Path, default=ASSETS)
     parser.add_argument("--extract", type=Path)
+    parser.add_argument("--android-index", type=Path, help="Write the pinned Android download index from this exact release ZIP")
     args = parser.parse_args()
-    build(args.output, args.sdk, args.extract, args.assets)
+    build(args.output, args.sdk, args.extract, args.assets, args.android_index)
