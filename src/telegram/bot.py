@@ -9,14 +9,7 @@ from urllib.request import Request, urlopen
 
 NAME = "Август"
 COURSE = "https://tony-august.github.io/telegram/"
-OPEN_LESSON = "https://tony-august.github.io/open-lesson/?from=telegram"
-LESSON_LABEL = "Открытый урок с видео"
-
-def lesson_button():
-    return [{"text": LESSON_LABEL, "web_app": {"url": OPEN_LESSON}},
-            {"text": "Видео в чате", "callback_data": "open_lesson_video"}]
-
-GREETING = "Привет! Я Таня. На моём курсе массажа я покажу, как поставить руки и куда вести ладонь. Начнём с поглаживания спины?"
+GREETING = "Привет! Я Таня. Выбери зону, чтобы открыть карту упражнений и посмотреть движения."
 
 
 class TelegramError(Exception):
@@ -56,7 +49,7 @@ def reply(message):
     command = message["text"].split(maxsplit=1)
     start = command and command[0].split("@", 1)[0].lower() == "/start"
     return {"chat_id": chat["id"], "text": GREETING if start else "Открыть уроки Тани можно по кнопке ниже.",
-            "reply_markup": {"inline_keyboard": [lesson_button(), [{"text": "Открыть курс", "web_app": {"url": COURSE}}]]}}
+            "reply_markup": course_button()}
 
 
 ZONES = {"back":"Спина","legs":"Ноги","neck":"Шея","chest":"Грудь","belly":"Живот","arms":"Руки","face":"Лицо"}
@@ -74,27 +67,13 @@ def zone_widget(chat_id):
 def course_button(zone=None):
     text = "Открыть курс" if not zone else "К упражнениям · " + ZONES[zone]
     url = COURSE if not zone else COURSE + "?zone=" + zone
-    return {"inline_keyboard":[[{"text":text,"web_app":{"url":url}}], lesson_button()]}
-
-def send_lesson_video(token, chat_id):
-    api(token, "sendVideo", chat_id=chat_id,
-        video=OPEN_LESSON.split("?")[0] + "demonstration.mp4",
-        supports_streaming=True,
-        caption=("Поглаживание 1. Продольное поглаживание одной ладонью\n\n"
-                 "Проведи ладонь снизу вверх по первой массажной линии до надплечья. "
-                 "Вернись кончиками пальцев. Пройди так линии со второй по четвёртую "
-                 "и повтори на другой стороне. Сохраняй лёгкий контакт над костными выступами."),
-        reply_markup={"inline_keyboard": [[{"text": "Разобрать и отработать приём",
-                                           "web_app": {"url": OPEN_LESSON}}]]})
-
+    return {"inline_keyboard":[[{"text":text,"web_app":{"url":url}}]]}
 
 def dispatch(token, update):
     callback = update.get("callback_query", {})
     if callback.get("data") == "open_lesson_video":
-        chat = callback.get("message", {}).get("chat", {})
-        api(token, "answerCallbackQuery", callback_query_id=callback["id"])
-        if chat.get("type") == "private" and chat.get("id") == callback.get("from", {}).get("id"):
-            send_lesson_video(token, chat["id"])
+        api(token, "answerCallbackQuery", callback_query_id=callback["id"],
+            text="Откройте упражнения по кнопке «Курс» в меню бота.")
         return
     query = update.get("widget_query")
     if query:
@@ -113,16 +92,13 @@ def dispatch(token, update):
     message=update.get("message",{})
     answer=reply(message)
     if not answer: return
-    if message["text"].split(maxsplit=1)[0].split("@")[0].lower() == "/lesson":
-        send_lesson_video(token, answer["chat_id"])
-        return
     if answer["text"]==GREETING or message.get("text","").split("@")[0].strip()=="/zones":
         try:
             api(token,"sendWidget",**zone_widget(answer["chat_id"]))
             return
         except TelegramError as exc:
             if exc.status not in (400,404): raise
-        answer["reply_markup"]={"inline_keyboard":[lesson_button()] + [course_button(key)["inline_keyboard"][0] for key in ZONES]}
+        answer["reply_markup"]={"inline_keyboard":[course_button(key)["inline_keyboard"][0] for key in ZONES]}
     api(token,"sendMessage",**answer)
 
 
